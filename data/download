@@ -1,0 +1,53 @@
+import requests
+import pandas as pd
+
+url = "https://statistikdatabasen.scb.se/api/v2/tables/TAB4590/data"
+
+params = {
+    "lang": "en",
+    "valueCodes[ContentsCode]": "000000J4",
+    "valueCodes[Region]": "01",
+    "valueCodes[Hyresuppg]": "Ah_kvm,Mh_kvm",
+    "valueCodes[Tid]": "2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",
+    "codelist[Region]": "vs_BLän"
+}
+
+response = requests.get(url, params=params)
+data = response.json()
+
+# Extract dimension categories
+region_labels = data["dimension"]["Region"]["category"]["label"]
+hyres_labels = data["dimension"]["Hyresuppg"]["category"]["label"]
+time_labels = data["dimension"]["Tid"]["category"]["label"]
+
+values = data["value"]
+
+records = []
+
+# Indices
+region_keys = list(data["dimension"]["Region"]["category"]["index"].keys())
+hyres_keys = list(data["dimension"]["Hyresuppg"]["category"]["index"].keys())
+time_keys = list(data["dimension"]["Tid"]["category"]["index"].keys())
+
+# Loop through all combinations
+i = 0
+for r in region_keys:
+    for h in hyres_keys:
+        for t in time_keys:
+            val = values[i]
+            records.append({
+                "Region": region_labels[r],
+                "Rent_type": hyres_labels[h],
+                "Year": t,
+                "Rent_per_m2": val
+            })
+            i += 1
+
+# Create DataFrame
+df = pd.DataFrame(records)
+
+# Save to CSV
+df.to_csv("stockholm_rent.csv", index=False)
+
+print("Data downloaded successfully!")
+print(df.head())
